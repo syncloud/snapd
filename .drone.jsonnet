@@ -3,6 +3,7 @@ local go = "1.18.10";
 local debian = 'bookworm-slim';
 local python = '3.12-slim-bookworm';
 local bootstrap = '25.02';
+local bullseye_archive = "sed -i 's|http://deb.debian.org|http://archive.debian.org|' /etc/apt/sources.list";
 
 local build(arch, deb_arch) = {
     kind: "pipeline",
@@ -31,6 +32,7 @@ local build(arch, deb_arch) = {
             name: "build test store",
             image: "golang:" + go,
             commands: [
+              bullseye_archive,
               "apt update && apt install -y squashfs-tools",
               ".syncloud/test/build.sh",
               ".syncloud/test/build-apps.sh",
@@ -61,6 +63,7 @@ local build(arch, deb_arch) = {
             name: "build snapd",
             image: "golang:" + go,
             commands: [
+                bullseye_archive,
                 "VERSION=$(cat version)",
                 "./build.sh $VERSION skip-tests "
             ]
@@ -69,6 +72,7 @@ local build(arch, deb_arch) = {
             name: "test",
             image: "golang:" + go,
             commands: [
+              bullseye_archive,
               ".syncloud/test/test.sh"
             ]
         },
