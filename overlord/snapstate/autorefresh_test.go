@@ -300,6 +300,52 @@ func (s *autoRefreshTestSuite) TestLastRefreshNoRefreshNeeded(c *C) {
 	c.Check(s.store.ops, HasLen, 0)
 }
 
+func (s *autoRefreshTestSuite) TestNextRefreshFollowsWallClock(c *C) {
+	s.state.Lock()
+	s.state.Set("last-refresh", time.Now())
+	s.state.Unlock()
+
+	af := snapstate.NewAutoRefresh(s.state)
+	err := af.Ensure()
+	c.Check(err, IsNil)
+	c.Check(s.store.ops, HasLen, 0)
+
+	next := af.NextRefresh()
+	c.Assert(next.IsZero(), Equals, false)
+	c.Check(next.String(), Not(Matches), ".* m=.*")
+}
+
+func (s *autoRefreshTestSuite) TestRescheduledRefreshAfterHoldFollowsWallClock(c *C) {
+	s.state.Lock()
+	defer s.state.Unlock()
+
+	t0 := time.Now()
+	s.state.Set("last-refresh", t0.Add(-12*time.Hour))
+
+	holdTime := t0.Add(-1 * time.Minute)
+	tr := config.NewTransaction(s.state)
+	tr.Set("core", "refresh.hold", holdTime)
+
+	nextRefresh := t0.Add(5 * time.Minute).Truncate(time.Minute)
+	schedule := fmt.Sprintf("%02d:%02d-%02d:59", nextRefresh.Hour(), nextRefresh.Minute(), nextRefresh.Hour())
+	tr.Set("core", "refresh.timer", schedule)
+	tr.Commit()
+
+	af := snapstate.NewAutoRefresh(s.state)
+	snapstate.MockLastRefreshSchedule(af, schedule)
+	snapstate.MockNextRefresh(af, holdTime.Add(-2*time.Minute))
+
+	s.state.Unlock()
+	err := af.Ensure()
+	s.state.Lock()
+	c.Check(err, IsNil)
+	c.Check(s.store.ops, HasLen, 0)
+
+	next := af.NextRefresh()
+	c.Assert(next.Before(nextRefresh), Equals, false)
+	c.Check(next.String(), Not(Matches), ".* m=.*")
+}
+
 func (s *autoRefreshTestSuite) TestRefreshBackoff(c *C) {
 	s.store.err = fmt.Errorf("random store error")
 	af := snapstate.NewAutoRefresh(s.state)

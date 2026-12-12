@@ -339,7 +339,7 @@ func (m *autoRefresh) Ensure() (err error) {
 		if !lastRefresh.IsZero() {
 			delta := timeutil.Next(refreshSchedule, lastRefresh, maxPostponement)
 			now = time.Now()
-			m.nextRefresh = now.Add(delta)
+			m.nextRefresh = now.Add(delta).Round(0)
 		} else {
 			// make sure either seed-time or last-refresh
 			// are set for hold code below
@@ -364,7 +364,7 @@ func (m *autoRefresh) Ensure() (err error) {
 				// next refresh is obsolete, compute the next one
 				delta := timeutil.Next(refreshSchedule, holdTime, maxPostponement)
 				now = time.Now()
-				m.nextRefresh = now.Add(delta)
+				m.nextRefresh = now.Add(delta).Round(0)
 			}
 		}
 
