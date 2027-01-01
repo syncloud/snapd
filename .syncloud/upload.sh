@@ -9,19 +9,10 @@ if [ -z "$AWS_SECRET_ACCESS_KEY" ]; then
   exit 1
 fi
 
-BRANCH=$1
-VERSION=$2
-FILE_NAME=$3
+VERSION=$1
+FILE_NAME=$2
 
-if [ "${BRANCH}" == "master" ] || [ "${BRANCH}" == "stable" ] ; then
+s3cmd put $FILE_NAME s3://apps.syncloud.org/apps/$FILE_NAME
 
-  s3cmd put $FILE_NAME s3://apps.syncloud.org/apps/$FILE_NAME
-  
-  if [ "${BRANCH}" == "stable" ]; then
-    BRANCH=rc
-  fi
-
-  printf ${VERSION} > snapd2.version
-  s3cmd put snapd2.version s3://apps.syncloud.org/releases/${BRANCH}/snapd2.version
-
-fi
+printf ${VERSION} > snapd2.version
+s3cmd put snapd2.version s3://apps.syncloud.org/releases/rc/snapd2.version

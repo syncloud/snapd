@@ -90,10 +90,10 @@ local build(arch, deb_arch) = {
             commands: [
               "VERSION=$(cat version)",
               "pip install s3cmd",
-              "./.syncloud/upload.sh $DRONE_BRANCH $VERSION " + name + "-$VERSION-" + deb_arch+ ".tar.gz"
+              "./.syncloud/upload.sh $VERSION " + name + "-$VERSION-" + deb_arch+ ".tar.gz"
             ],
             when: {
-                branch: ["stable", "master"],
+                branch: ["master"],
                 event: ["push"]
             }
         },
