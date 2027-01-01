@@ -113,7 +113,7 @@ local build(arch, deb_arch) = {
               "./.syncloud/promote.sh"
             ],
             when: {
-                branch: ["stable"],
+                branch: ["master"],
                 event: ["push"]
             }
         },
